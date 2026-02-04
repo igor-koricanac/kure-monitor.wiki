@@ -118,6 +118,7 @@ helm upgrade kure-monitor kure-monitor/kure \
    - OpenAI
    - Anthropic (Claude)
    - Groq
+   - Google Gemini
 4. Enter your API key
 5. Select a model
 6. Click **Test Connection**

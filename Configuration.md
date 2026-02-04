@@ -11,9 +11,10 @@ The agent runs as a DaemonSet and monitors pods across the cluster.
 | Parameter | Description | Default |
 |-----------|-------------|---------|
 | `agent.enabled` | Enable pod monitoring agent | `true` |
+| `agent.pendingGracePeriod` | Seconds before pending pods are flagged | `120` |
 | `agent.clusterMetrics.enabled` | Enable cluster metrics collection | `true` |
 | `agent.image.repository` | Agent image repository | `ghcr.io/nan0c0de/kure-monitor/agent` |
-| `agent.image.tag` | Agent image tag | `1.4.1` |
+| `agent.image.tag` | Agent image tag | `1.6.0` |
 | `agent.resources.requests.cpu` | CPU request | `100m` |
 | `agent.resources.requests.memory` | Memory request | `128Mi` |
 | `agent.resources.limits.cpu` | CPU limit | `500m` |
@@ -24,7 +25,7 @@ The agent runs as a DaemonSet and monitors pods across the cluster.
 | Parameter | Description | Default |
 |-----------|-------------|---------|
 | `securityScanner.enabled` | Enable security scanning | `true` |
-| `securityScanner.image.tag` | Scanner image tag | `1.4.1` |
+| `securityScanner.image.tag` | Scanner image tag | `1.6.0` |
 | `securityScanner.resources.requests.cpu` | CPU request | `100m` |
 | `securityScanner.resources.requests.memory` | Memory request | `128Mi` |
 
@@ -33,7 +34,7 @@ The agent runs as a DaemonSet and monitors pods across the cluster.
 | Parameter | Description | Default |
 |-----------|-------------|---------|
 | `backend.replicaCount` | Number of replicas | `1` |
-| `backend.image.tag` | Backend image tag | `1.4.1` |
+| `backend.image.tag` | Backend image tag | `1.6.0` |
 | `backend.service.type` | Service type | `ClusterIP` |
 | `backend.service.port` | Service port | `8000` |
 | `backend.resources.requests.cpu` | CPU request | `200m` |
@@ -46,7 +47,7 @@ The agent runs as a DaemonSet and monitors pods across the cluster.
 | Parameter | Description | Default |
 |-----------|-------------|---------|
 | `frontend.replicaCount` | Number of replicas | `1` |
-| `frontend.image.tag` | Frontend image tag | `1.4.1` |
+| `frontend.image.tag` | Frontend image tag | `1.6.0` |
 | `frontend.service.type` | Service type | `NodePort` |
 | `frontend.service.port` | Service port | `8080` |
 | `frontend.service.nodePort` | NodePort (if type=NodePort) | `30080` |
@@ -85,6 +86,24 @@ The agent runs as a DaemonSet and monitors pods across the cluster.
 | `securityContext.allowPrivilegeEscalation` | Allow privilege escalation | `false` |
 | `securityContext.readOnlyRootFilesystem` | Read-only root filesystem | `true` |
 
+### Prometheus Configuration
+
+| Parameter | Description | Default |
+|-----------|-------------|---------|
+| `prometheus.enabled` | Enable Prometheus network policy | `false` |
+| `prometheus.namespace` | Namespace where Prometheus is deployed | `monitoring` |
+| `prometheus.serviceMonitor.enabled` | Create ServiceMonitor resource | `false` |
+
+**Enable Prometheus integration:**
+
+```yaml
+prometheus:
+  enabled: true
+  namespace: monitoring
+  serviceMonitor:
+    enabled: true  # Requires Prometheus Operator
+```
+
 ## LLM Configuration
 
 LLM providers are configured via the Admin panel after installation.
@@ -96,6 +115,7 @@ LLM providers are configured via the Admin panel after installation.
 | **OpenAI** | GPT-4.1, GPT-4.1 Mini, GPT-4o | [OpenAI Pricing](https://openai.com/pricing) |
 | **Anthropic** | Claude Opus 4.5, Claude Sonnet 4, Claude Haiku 4.5 | [Anthropic Pricing](https://www.anthropic.com/pricing) |
 | **Groq** | Llama 4 Maverick, Llama 4 Scout, Llama 3.3 70B | [Groq Pricing](https://groq.com/pricing/) |
+| **Google Gemini** | Gemini 2.5 Pro, Gemini 2.0 Flash, Gemini 2.0 Flash Lite | [Google AI Pricing](https://ai.google.dev/pricing) |
 
 ### Recommended Models
 
@@ -105,6 +125,7 @@ LLM providers are configured via the Admin panel after installation.
 | Best value | OpenAI | GPT-4.1 Mini |
 | Fastest | Groq | Llama 4 Scout |
 | Free tier | Groq | Llama 4 Scout |
+| Google ecosystem | Google | Gemini 2.0 Flash |
 
 ## Admin Panel Configuration
 
@@ -132,6 +153,38 @@ Exclude specific pods from failure monitoring:
 Example patterns:
 - `test-*` - All pods starting with "test-"
 - `*-job-*` - All job pods
+
+### Trusted Container Registries
+
+Mark container registries as trusted:
+
+1. Go to **Admin Panel** → **Exclusions**
+2. Under **Trusted Container Registries**
+3. Add registries (e.g., `my-registry.example.com`)
+4. Default trusted: `docker.io`, `gcr.io`, `ghcr.io`, `quay.io`, `registry.k8s.io`, `mcr.microsoft.com`, `public.ecr.aws`
+
+### Security Rule Exclusions
+
+Exclude security rules globally or per-namespace:
+
+**Global:**
+- Go to **Admin Panel** → **Exclusions**
+- Select rules under **Global Rule Exclusions**
+- Multi-select with Ctrl/Cmd
+
+**Per-Namespace:**
+- Enter namespace, select rules to exclude
+- Click **Add**
+
+### History Retention
+
+Configure automatic cleanup:
+
+1. Go to **Admin Panel** → **Settings**
+2. Enable **Resolved History Retention**
+3. Set duration (hours/days)
+4. Enable **Ignored History Retention**
+5. Set duration
 
 ### Notification Settings
 

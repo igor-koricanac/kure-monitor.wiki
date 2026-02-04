@@ -15,16 +15,25 @@ Currently, the API does not require authentication. In production environments, 
 | Config | `GET /config` | Get application status |
 | Pods | `POST /pods/failed` | Report pod failure |
 | Pods | `GET /pods/failed` | List failed pods |
+| Pods | `GET /pods/history` | List resolved pods |
+| Pods | `GET /pods/ignored` | List ignored pods |
+| Pods | `PUT /pods/{id}/status` | Update pod status |
 | Pods | `DELETE /pods/failed/{id}` | Dismiss failure |
 | Pods | `POST /pods/failed/{id}/retry-solution` | Regenerate AI solution |
 | Pods | `GET /pods/{ns}/{name}/logs` | Get pod logs |
 | Security | `POST /security/findings` | Report security issue |
 | Security | `GET /security/findings` | List security issues |
+| Security | `POST /security/findings/{id}/fix` | Generate AI fix |
+| Security | `GET /security/trusted-registries` | List trusted registries |
+| Security | `POST /security/trusted-registries` | Add trusted registry |
+| Security | `DELETE /security/trusted-registries/{registry}` | Remove trusted registry |
 | Metrics | `POST /metrics/cluster` | Report cluster metrics |
 | Metrics | `GET /metrics/cluster` | Get cluster metrics |
+| Metrics | `GET /metrics` | Prometheus metrics |
 | Admin | `GET/POST /admin/llm/*` | LLM configuration |
 | Admin | `GET/POST /admin/excluded-*` | Exclusion management |
 | Admin | `GET/POST /admin/notifications` | Notification settings |
+| Admin | `GET/POST /admin/settings/*` | App settings (retention) |
 
 ---
 
@@ -172,6 +181,52 @@ Restore a previously dismissed pod failure.
 ```json
 {
   "message": "Pod failure restored"
+}
+```
+
+### Get Pod History
+
+```
+GET /api/pods/history
+```
+
+Get all resolved pod failures.
+
+**Response:** `200 OK`
+```json
+[
+  {
+    "id": 1,
+    "pod_name": "my-app-7d9f8b6c4-abc12",
+    "namespace": "default",
+    "status": "resolved",
+    "resolved_at": "2024-01-15T11:30:00Z",
+    ...
+  }
+]
+```
+
+### Update Pod Status
+
+```
+PUT /api/pods/{pod_id}/status
+```
+
+Update pod status (investigating, resolved, ignored).
+
+**Request Body:**
+```json
+{
+  "status": "investigating"
+}
+```
+
+**Valid statuses:** `new`, `investigating`, `resolved`, `ignored`
+
+**Response:** `200 OK`
+```json
+{
+  "message": "Pod status updated to investigating"
 }
 ```
 
@@ -393,6 +448,77 @@ Delete all findings for a specific resource (when deleted from cluster).
 }
 ```
 
+### Generate AI Security Fix
+
+```
+POST /api/security/findings/{finding_id}/fix
+```
+
+Generate an AI-powered remediation for a security finding.
+
+**Response:** `200 OK`
+```json
+{
+  "fix": "## Security Issue\nPrivileged container detected...\n\n## Remediation Steps\n1. Remove privileged: true from securityContext...\n\n## Example Fix\n```yaml\nsecurityContext:\n  privileged: false\n```"
+}
+```
+
+### Get Trusted Registries
+
+```
+GET /api/security/trusted-registries
+```
+
+Get list of trusted container registries.
+
+**Response:** `200 OK`
+```json
+[
+  "docker.io",
+  "gcr.io",
+  "ghcr.io",
+  "quay.io",
+  "my-registry.example.com"
+]
+```
+
+### Add Trusted Registry
+
+```
+POST /api/security/trusted-registries
+```
+
+Add a trusted container registry.
+
+**Request Body:**
+```json
+{
+  "registry": "my-registry.example.com"
+}
+```
+
+**Response:** `200 OK`
+```json
+{
+  "message": "Registry 'my-registry.example.com' added to trusted list"
+}
+```
+
+### Remove Trusted Registry
+
+```
+DELETE /api/security/trusted-registries/{registry}
+```
+
+Remove a registry from trusted list.
+
+**Response:** `200 OK`
+```json
+{
+  "message": "Registry 'my-registry.example.com' removed from trusted list"
+}
+```
+
 ---
 
 ## Cluster Metrics
@@ -488,6 +614,29 @@ Get historical metrics for a specific pod.
     }
   ]
 }
+```
+
+### Prometheus Metrics
+
+```
+GET /metrics
+```
+
+Get Prometheus-formatted metrics.
+
+**Response:** `200 OK` (text/plain)
+```
+# HELP kure_pod_failures_total Total number of pod failures detected
+# TYPE kure_pod_failures_total counter
+kure_pod_failures_total 42
+
+# HELP kure_security_findings_total Total number of security findings
+# TYPE kure_security_findings_total counter
+kure_security_findings_total 15
+
+# HELP kure_websocket_connections Active WebSocket connections
+# TYPE kure_websocket_connections gauge
+kure_websocket_connections 3
 ```
 
 ---
@@ -823,6 +972,56 @@ Send a test notification.
 
 ---
 
+## Admin - Settings
+
+### Get App Setting
+
+```
+GET /api/admin/settings/{key}
+```
+
+Get an application setting.
+
+**Parameters:**
+- `key` (path): Setting key (e.g., `history_retention_minutes`, `ignored_retention_minutes`)
+
+**Response:** `200 OK`
+```json
+{
+  "key": "history_retention_minutes",
+  "value": "10080"
+}
+```
+
+### Set App Setting
+
+```
+POST /api/admin/settings/{key}
+```
+
+Set an application setting.
+
+**Request Body:**
+```json
+{
+  "value": "10080"
+}
+```
+
+**Common settings:**
+- `history_retention_minutes` - Auto-delete resolved pods after X minutes (0 = disabled)
+- `ignored_retention_minutes` - Auto-delete ignored pods after X minutes (0 = disabled)
+
+**Response:** `200 OK`
+```json
+{
+  "key": "history_retention_minutes",
+  "value": "10080"
+}
+```
+
+---
+
 ## WebSocket API
 
 ### Connect
@@ -904,6 +1103,40 @@ Connect to receive real-time updates.
   "data": {
     "namespace": "kube-system",
     "action": "excluded"
+  }
+}
+```
+
+**Trusted Registry Change:**
+```json
+{
+  "type": "trusted_registry_change",
+  "data": {
+    "registry": "my-registry.example.com",
+    "action": "added"
+  }
+}
+```
+
+**Pod Status Change:**
+```json
+{
+  "type": "pod_status_change",
+  "data": {
+    "id": 1,
+    "pod_name": "my-app-xxx",
+    "status": "investigating"
+  }
+}
+```
+
+**Security Rescan Status:**
+```json
+{
+  "type": "security_rescan_status",
+  "data": {
+    "status": "started",
+    "reason": "trusted_registry_change"
   }
 }
 ```

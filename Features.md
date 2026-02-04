@@ -152,6 +152,108 @@ Each security issue includes:
 - Step-by-step remediation guide
 - Example YAML fix
 
+### AI Security Fixes
+
+Get AI-generated remediation for security findings:
+
+1. Click on any security finding
+2. Click **Generate AI Fix** button
+3. LLM analyzes the finding and generates:
+   - Detailed explanation of the security risk
+   - Step-by-step remediation instructions
+   - Example YAML patches
+   - Best practices recommendations
+
+### Trusted Container Registries
+
+Mark container registries as trusted to filter untrusted registry findings:
+
+1. Go to **Admin Panel** → **Exclusions**
+2. Scroll to **Trusted Container Registries**
+3. Add trusted registries (e.g., `gcr.io`, `ghcr.io`)
+4. Security scanner automatically rescans when registries are added/removed
+
+**Default trusted registries:**
+- `docker.io`
+- `gcr.io`
+- `ghcr.io`
+- `quay.io`
+- `registry.k8s.io`
+- `mcr.microsoft.com`
+- `public.ecr.aws`
+
+### Export Findings
+
+Export security findings for reporting:
+
+1. Go to **Security** tab
+2. Click **Export** dropdown
+3. Choose format:
+   - **CSV** - Spreadsheet compatible
+   - **JSON** - Machine readable
+   - **PDF** - Formatted report
+
+## Pod Lifecycle Management
+
+### Pod States
+
+Pods can be in different states:
+
+| State | Description |
+|-------|-------------|
+| **Active** | Currently failing pods requiring attention |
+| **Investigating** | Pods being actively worked on |
+| **Resolved** | Fixed pods (moved to history) |
+| **Ignored** | Pods intentionally ignored |
+
+### Managing Pod States
+
+1. **Mark as Investigating**: Click the eye icon to indicate you're working on it
+2. **Mark as Resolved**: Click the checkmark when fixed
+3. **Ignore**: Click the ignore icon to hide from active view
+4. **Restore**: Restore ignored or resolved pods back to active
+
+### History Retention
+
+Configure automatic cleanup of old pods:
+
+1. Go to **Admin Panel** → **Settings**
+2. Set **Resolved History Retention** (e.g., 7 days)
+3. Set **Ignored History Retention** (e.g., 30 days)
+4. Pods older than retention period are automatically deleted
+
+## Prometheus Integration
+
+### Metrics Endpoint
+
+Kure Monitor exposes Prometheus metrics at `/metrics`:
+
+```bash
+curl http://<backend>:8000/metrics
+```
+
+### Available Metrics
+
+| Metric | Type | Description |
+|--------|------|-------------|
+| `kure_pod_failures_total` | Counter | Total pod failures detected |
+| `kure_security_findings_total` | Counter | Total security findings |
+| `kure_ai_solutions_generated` | Counter | AI solutions generated |
+| `kure_websocket_connections` | Gauge | Active WebSocket connections |
+
+### ServiceMonitor (Prometheus Operator)
+
+Enable ServiceMonitor for automatic scraping:
+
+```yaml
+# values.yaml
+prometheus:
+  enabled: true
+  namespace: monitoring
+  serviceMonitor:
+    enabled: true
+```
+
 ## Admin Panel
 
 ### LLM Configuration
@@ -160,7 +262,7 @@ Configure your AI provider:
 
 1. Go to **Admin Panel**
 2. Select **AI Configuration**
-3. Choose provider (OpenAI, Anthropic, Groq)
+3. Choose provider (OpenAI, Anthropic, Groq, or Google Gemini)
 4. Enter API key
 5. Select model
 6. Test connection
@@ -185,6 +287,32 @@ test-*
 *-job-*
 debug-*
 ```
+
+### Security Rule Exclusions
+
+Exclude specific security rules globally or per-namespace:
+
+**Global Exclusions:**
+1. Go to **Admin Panel** → **Exclusions**
+2. Under **Global Rule Exclusions**, select rules to exclude
+3. Multi-select supported - hold Ctrl/Cmd to select multiple
+
+**Per-Namespace Exclusions:**
+1. Enter namespace name
+2. Select rules to exclude for that namespace
+3. Click **Add**
+
+### Pending Grace Period
+
+Configure how long to wait before reporting pending pods as failed:
+
+1. Set via Helm values:
+```yaml
+agent:
+  pendingGracePeriod: 120  # seconds (default: 2 minutes)
+```
+
+2. Pods stuck in Pending state are given this grace period before being flagged
 
 ### Notification Settings
 

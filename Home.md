@@ -11,10 +11,13 @@ Kure Monitor is a comprehensive Kubernetes health monitoring system that detects
 | Feature | Description |
 |---------|-------------|
 | **Pod Failure Detection** | Real-time monitoring across all namespaces |
-| **AI-Powered Solutions** | Contextual troubleshooting with OpenAI, Anthropic, or Groq |
+| **AI-Powered Solutions** | Contextual troubleshooting with OpenAI, Anthropic, Groq, or Google Gemini |
+| **AI Security Fixes** | LLM-generated remediation for security findings |
 | **Cluster Metrics** | Live CPU, memory, and storage dashboards |
-| **Security Scanning** | Detect misconfigurations and vulnerabilities |
-| **Live Pod Logs** | Stream and download container logs |
+| **Security Scanning** | Detect misconfigurations with trusted registry support |
+| **Export Findings** | Export to CSV, JSON, and PDF formats |
+| **Prometheus Metrics** | Native `/metrics` endpoint with ServiceMonitor support |
+| **Pod Lifecycle** | Track pods through investigating, resolved, and ignored states |
 | **Notifications** | Slack and Microsoft Teams integration |
 
 ## Quick Start
@@ -57,4 +60,4 @@ Open http://localhost:8080 and configure your LLM provider in the Admin panel.
 
 ## License
 
-Custom Non-Commercial License. Free for personal and educational use. Commercial use requires permission - contact nano.code@outlook.com.
+Apache License 2.0. See [LICENSE](https://github.com/Nan0C0de/kure-monitor/blob/main/LICENSE) for details.
