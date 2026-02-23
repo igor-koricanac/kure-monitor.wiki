@@ -2,6 +2,62 @@
 
 Complete reference for all Kure Monitor configuration options.
 
+## Authentication
+
+Kure Monitor supports optional API key authentication to protect the dashboard and API endpoints.
+
+### Enabling Authentication
+
+```bash
+# Generate a secure key
+openssl rand -base64 32
+
+# Install or upgrade with auth
+helm install kure-monitor kure-monitor/kure \
+  --namespace kure-system \
+  --create-namespace \
+  --set auth.apiKey=YOUR_GENERATED_KEY
+```
+
+### Auth Helm Values
+
+| Parameter | Description | Default |
+|-----------|-------------|---------|
+| `auth.apiKey` | API key for dashboard authentication | `""` (disabled) |
+
+### How It Works
+
+When `auth.apiKey` is set:
+- A Kubernetes Secret (`kure-auth`) is created with the key
+- The backend reads `AUTH_API_KEY` from the secret
+- The frontend shows a login page requiring the API key
+- All `/api/*` endpoints require `Authorization: Bearer <key>` header
+- WebSocket connections require `?token=<key>` query parameter
+- SSE log streaming uses `?token=<key>` for authentication
+
+### Exempt Endpoints
+
+These endpoints do **not** require authentication (used by internal services protected by NetworkPolicy):
+
+| Endpoint | Purpose |
+|----------|---------|
+| `POST /api/pods/failed` | Agent reports pod failures |
+| `POST /api/pods/dismiss-deleted` | Agent dismisses deleted pods |
+| `POST /api/security/findings` | Scanner reports findings |
+| `POST /api/security/scan/clear` | Scanner clears findings |
+| `POST /api/security/rescan-status` | Scanner reports rescan status |
+| `DELETE /api/security/findings/resource/*` | Scanner deletes resource findings |
+| `POST /api/metrics/cluster` | Agent reports cluster metrics |
+| `POST /api/metrics/security-scan-duration` | Scanner reports scan duration |
+| `GET /api/auth/status` | Check if auth is enabled |
+| `POST /api/auth/login` | Validate API key |
+
+### Backward Compatibility
+
+If `auth.apiKey` is empty (the default), authentication is completely disabled. All endpoints work without credentials, and no login page is shown. This preserves backward compatibility with existing installations.
+
+---
+
 ## Helm Values
 
 ### Agent Configuration
@@ -273,6 +329,7 @@ helm install kure-monitor kure-monitor/kure \
 | Variable | Description |
 |----------|-------------|
 | `DATABASE_URL` | PostgreSQL connection string (auto-generated) |
+| `AUTH_API_KEY` | API key for authentication (set via Helm `auth.apiKey`) |
 | `PYTHONUNBUFFERED` | Python output buffering (set to "1") |
 
 ### Agent Environment Variables

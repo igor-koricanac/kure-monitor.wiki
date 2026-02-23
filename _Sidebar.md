@@ -15,6 +15,7 @@
   * Pod Monitoring
   * Cluster Metrics
   * Security Scanning
+  * Authentication
   * Admin Panel
 
 ---

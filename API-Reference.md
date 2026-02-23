@@ -6,7 +6,99 @@ Complete REST API documentation for Kure Monitor backend.
 
 ## Authentication
 
-Currently, the API does not require authentication. In production environments, consider adding authentication via an ingress controller or service mesh.
+Kure Monitor supports optional API key authentication via the `AUTH_API_KEY` environment variable (set via Helm `auth.apiKey`).
+
+### When Auth Is Enabled
+
+All `/api/*` endpoints require the `Authorization` header:
+
+```
+Authorization: Bearer YOUR_API_KEY
+```
+
+**Example:**
+```bash
+curl -H "Authorization: Bearer YOUR_API_KEY" http://localhost:8000/api/pods/failed
+```
+
+WebSocket connections use a query parameter:
+```
+ws://localhost:8000/api/ws?token=YOUR_API_KEY
+```
+
+SSE log streaming also uses a query parameter:
+```
+GET /api/pods/{namespace}/{pod_name}/logs/stream?token=YOUR_API_KEY
+```
+
+### Exempt Endpoints
+
+The following endpoints do **not** require authentication (used by internal agent/scanner services, protected by NetworkPolicy):
+
+- `POST /api/pods/failed`
+- `POST /api/pods/dismiss-deleted`
+- `POST /api/security/findings`
+- `POST /api/security/scan/clear`
+- `POST /api/security/rescan-status`
+- `DELETE /api/security/findings/resource/{resource_type}/{namespace}/{resource_name}`
+- `POST /api/metrics/cluster`
+- `POST /api/metrics/security-scan-duration`
+- `GET /api/auth/status`
+- `POST /api/auth/login`
+
+### Auth Endpoints
+
+#### Get Auth Status
+
+```
+GET /api/auth/status
+```
+
+Check if authentication is enabled.
+
+**Response:** `200 OK`
+```json
+{
+  "enabled": true
+}
+```
+
+#### Login (Validate Key)
+
+```
+POST /api/auth/login
+```
+
+Validate an API key.
+
+**Request Body:**
+```json
+{
+  "api_key": "YOUR_API_KEY"
+}
+```
+
+**Response:** `200 OK`
+```json
+{
+  "valid": true
+}
+```
+
+### When Auth Is Disabled
+
+If `AUTH_API_KEY` is not set (the default), all endpoints work without credentials. No `Authorization` header is needed, WebSocket connections work without `?token=`, and no login page is shown.
+
+### Error Response
+
+When auth is enabled and an invalid or missing key is provided:
+
+**401 Unauthorized:**
+```json
+{
+  "detail": "Invalid or missing API key"
+}
+```
 
 ## Endpoints Overview
 

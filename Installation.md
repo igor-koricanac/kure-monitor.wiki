@@ -110,7 +110,25 @@ helm upgrade kure-monitor kure-monitor/kure \
   -n kure-system
 ```
 
-### 3. Configure LLM Provider
+### 3. Enable Authentication (Recommended)
+
+If the dashboard will be exposed outside the cluster (via Ingress, LoadBalancer, or port-forward), enable authentication:
+
+```bash
+# Generate a secure API key
+openssl rand -base64 32
+
+# Enable auth during install or upgrade
+helm upgrade kure-monitor kure-monitor/kure \
+  --set auth.apiKey=YOUR_GENERATED_KEY \
+  -n kure-system
+```
+
+When enabled, the dashboard shows a login page. Enter the API key to access the dashboard. If `auth.apiKey` is not set, the dashboard is open (no login required).
+
+See [[Configuration]] for more details on authentication options.
+
+### 4. Configure LLM Provider
 
 1. Open the dashboard
 2. Navigate to **Admin Panel**
@@ -124,7 +142,7 @@ helm upgrade kure-monitor kure-monitor/kure \
 6. Click **Test Connection**
 7. Click **Save Configuration**
 
-### 4. Install Metrics Server (Optional)
+### 5. Install Metrics Server (Optional)
 
 For CPU/memory metrics in the Cluster Metrics tab:
 

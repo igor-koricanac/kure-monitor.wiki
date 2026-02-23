@@ -83,6 +83,71 @@ kubectl logs -n kure-system -l app=postgresql
 
 ---
 
+## Authentication Issues
+
+### Dashboard Goes Straight to Main Page (No Login)
+
+**Symptom:** No login page appears when accessing the dashboard.
+
+**Cause:** Authentication is disabled (no `AUTH_API_KEY` configured).
+
+**Solution:**
+```bash
+# Generate API key and enable auth
+openssl rand -base64 32
+
+helm upgrade kure-monitor kure-monitor/kure \
+  --set auth.apiKey=YOUR_GENERATED_KEY \
+  -n kure-system
+```
+
+### 401 Unauthorized on API Calls
+
+**Symptom:** API calls return `401 Unauthorized` after enabling auth.
+
+**Solutions:**
+
+1. **Verify the API key is set correctly:**
+   ```bash
+   kubectl get secret -n kure-system -l app.kubernetes.io/instance=kure-monitor -o yaml
+   ```
+
+2. **Include the Authorization header:**
+   ```bash
+   curl -H "Authorization: Bearer YOUR_API_KEY" http://localhost:8000/api/pods/failed
+   ```
+
+3. **Check backend logs for auth errors:**
+   ```bash
+   kubectl logs -n kure-system -l app=kure-backend | grep -i auth
+   ```
+
+### Agent/Scanner Getting 401 Errors
+
+**Symptom:** Agent or scanner pods show 401 errors in logs.
+
+**Cause:** The ingest endpoints should be exempt from auth. If you see this, ensure you're running the latest backend image with path-based auth exemptions.
+
+**Verify exempt endpoints are working:**
+```bash
+# This should work WITHOUT an auth header
+curl -X POST http://localhost:8000/api/pods/failed -H "Content-Type: application/json" -d '{}'
+# Should return 400 (bad request) not 401 (unauthorized)
+```
+
+### WebSocket Connection Rejected
+
+**Symptom:** Dashboard shows "Connecting..." and WebSocket connections fail with 4001.
+
+**Solutions:**
+1. Ensure you're logged in (the frontend appends the token automatically)
+2. Check browser console for WebSocket errors
+3. Verify the token is stored in sessionStorage:
+   - Open browser DevTools > Application > Session Storage
+   - Check for `kure-auth-key`
+
+---
+
 ## Dashboard Issues
 
 ### Cannot Access Dashboard

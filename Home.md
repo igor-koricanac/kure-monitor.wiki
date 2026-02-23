@@ -18,6 +18,7 @@ Kure Monitor is a comprehensive Kubernetes health monitoring system that detects
 | **Export Findings** | Export to CSV, JSON, and PDF formats |
 | **Prometheus Metrics** | Native `/metrics` endpoint with ServiceMonitor support |
 | **Pod Lifecycle** | Track pods through investigating, resolved, and ignored states |
+| **Authentication** | Optional API key auth for dashboard and API access |
 | **Notifications** | Slack and Microsoft Teams integration |
 
 ## Quick Start

@@ -354,6 +354,46 @@ If AI solution is not helpful:
 1. Click **Retry AI** button
 2. New solution generated with fresh context
 
+## Authentication
+
+### API Key Authentication
+
+Kure Monitor supports optional API key authentication to protect the dashboard and API.
+
+**Enable via Helm:**
+```bash
+openssl rand -base64 32  # Generate a key
+helm install kure-monitor kure-monitor/kure \
+  --set auth.apiKey=YOUR_KEY \
+  --namespace kure-system --create-namespace
+```
+
+### Login Page
+
+When auth is enabled:
+1. Navigate to the dashboard URL
+2. A login page appears
+3. Enter the API key
+4. Click **Sign In**
+
+The key is stored in the browser's session storage and cleared when the tab is closed.
+
+### Logout
+
+Click the **Logout** button in the dashboard header (next to the theme toggle) to sign out and return to the login page.
+
+### Backward Compatibility
+
+If no API key is configured, authentication is disabled. The dashboard works exactly as before with no login required. This is the default behavior.
+
+### Protected Resources
+
+When auth is enabled:
+- All dashboard API calls include the `Authorization: Bearer <key>` header
+- WebSocket connections include `?token=<key>`
+- SSE log streams include `?token=<key>`
+- Internal agent/scanner traffic is exempt (protected by NetworkPolicy)
+
 ## Requirements
 
 ### metrics-server

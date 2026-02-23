@@ -94,9 +94,12 @@ Detailed documentation of the Kure Monitor system design and components.
 **API Structure:**
 ```
 /api
+├── /auth
+│   ├── GET /status          # Check if auth is enabled
+│   └── POST /login          # Validate API key
 ├── /pods
 │   ├── GET /failed          # List all failed pods
-│   ├── POST /failed         # Report new failure
+│   ├── POST /failed         # Report new failure (no auth)
 │   └── DELETE /failed/{id}  # Dismiss failure
 ├── /metrics
 │   ├── GET /cluster         # Cluster metrics
@@ -133,6 +136,7 @@ Detailed documentation of the Kure Monitor system design and components.
 **Pages:**
 | Route | Description |
 |-------|-------------|
+| `/login` | Login page (when auth enabled) |
 | `/` | Pod Monitoring dashboard |
 | `/metrics` | Cluster Metrics view |
 | `/security` | Security Issues |
@@ -347,6 +351,18 @@ rules:
 
 ## Security Considerations
 
+### Authentication
+
+Kure Monitor supports optional API key authentication (`auth.apiKey` in Helm values):
+
+- When enabled, all `/api/*` endpoints require `Authorization: Bearer <key>`
+- WebSocket and SSE connections authenticate via `?token=<key>` query parameter
+- Internal agent/scanner traffic is exempt (protected by NetworkPolicy instead)
+- Auth status and login endpoints are always public
+- The API key is stored as a Kubernetes Secret and injected via environment variable
+
+When auth is disabled (default), all endpoints are open. This is suitable for development or when access is controlled at the network level (e.g., VPN-only clusters).
+
 ### Network Isolation
 
 ```yaml
@@ -369,9 +385,9 @@ All containers run with:
 
 ### Secrets Management
 
+- Auth API key stored in Kubernetes Secret (`kure-auth`)
 - LLM API keys stored in database (encrypted at rest)
 - PostgreSQL password in Kubernetes Secret
-- No secrets in environment variables
 
 ## Next Steps
 
