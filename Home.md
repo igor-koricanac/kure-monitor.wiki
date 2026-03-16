@@ -54,11 +54,6 @@ Open http://localhost:8080 and configure your LLM provider in the Admin panel.
 - Helm 3.0+
 - (Optional) metrics-server for CPU/memory metrics
 
-## Support
-
-- **Issues**: [GitHub Issues](https://github.com/Nan0C0de/kure-monitor/issues)
-- **Discussions**: [GitHub Discussions](https://github.com/Nan0C0de/kure-monitor/discussions)
-
 ## License
 
 Apache License 2.0. See [LICENSE](https://github.com/Nan0C0de/kure-monitor/blob/main/LICENSE) for details.

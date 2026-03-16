@@ -509,19 +509,7 @@ kubectl describe pods -n kure-system >> kure-diagnostics.yaml
 
 ## Getting Help
 
-If you're still experiencing issues:
-
-1. **Check existing issues:**
-   [GitHub Issues](https://github.com/Nan0C0de/kure-monitor/issues)
-
-2. **Open a new issue with:**
-   - Kubernetes version (`kubectl version`)
-   - Kure Monitor version (`helm list -n kure-system`)
-   - Error messages and logs
-   - Steps to reproduce
-
-3. **Join discussions:**
-   [GitHub Discussions](https://github.com/Nan0C0de/kure-monitor/discussions)
+If you're still experiencing issues, check the [[Troubleshooting]] guide or review the documentation.
 
 ## Next Steps
 
