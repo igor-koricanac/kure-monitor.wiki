@@ -222,7 +222,7 @@ kubectl exec -n kure-system -l app=kure-agent -- \
 ```
 
 **Check for exclusions:**
-- Go to Admin Panel > Pod Exclusions
+- Go to Admin Panel > Suppressions
 - Verify namespace isn't excluded
 
 ---
@@ -339,7 +339,7 @@ kubectl logs -n kure-system -l app=kure-security-scanner
 ```
 
 **Check excluded namespaces:**
-- Go to Admin Panel > Namespace Exclusions
+- Go to Admin Panel > Suppressions
 - Ensure target namespaces aren't excluded
 
 ### Too Many Security Findings
@@ -347,12 +347,65 @@ kubectl logs -n kure-system -l app=kure-security-scanner
 **Symptom:** Overwhelmed with findings from system namespaces.
 
 **Solution:** Exclude system namespaces:
-1. Go to **Admin Panel** > **Namespace Exclusions**
+1. Go to **Admin Panel** > **Suppressions**
 2. Add:
    - `kube-system`
    - `kube-public`
    - `kube-node-lease`
    - `kure-system` (optional)
+
+---
+
+## Mirror Pod Issues
+
+### "Test Fix" Button Not Appearing
+
+**Symptom:** The "Test Fix" button is missing from pod details.
+
+**Causes:**
+- You are logged in as a viewer (requires admin role)
+- The pod failure has no AI solution yet
+
+### Mirror Pod Fails to Deploy
+
+**Symptom:** Error when deploying a mirror pod.
+
+**Common causes:**
+
+| Issue | Solution |
+|-------|----------|
+| RBAC permissions missing | Ensure backend ClusterRole includes `create` and `delete` verbs for pods |
+| Namespace quota exceeded | Check resource quotas in the target namespace |
+| Image pull errors | Mirror pod uses the same image as the original -- ensure it's accessible |
+
+**Check backend RBAC:**
+```bash
+kubectl get clusterrole -l app.kubernetes.io/component=backend -o yaml | grep -A5 "resources.*pods"
+```
+
+**Check backend logs:**
+```bash
+kubectl logs -n kure-system -l app.kubernetes.io/component=backend | grep -i mirror
+```
+
+### Mirror Pod Stuck in Pending
+
+**Symptom:** Mirror pod stays in Pending state.
+
+**Solutions:**
+1. Check node resources -- the mirror pod inherits resource requests from the original
+2. Check if the original pod had node selectors or affinity rules that can't be satisfied
+3. Review events: `kubectl describe pod <mirror-pod-name> -n <namespace>`
+
+### Mirror Pod Not Auto-Deleting
+
+**Symptom:** Mirror pods remain after TTL expires.
+
+**Solutions:**
+1. Check backend is running (cleanup runs as a background task in the backend)
+2. Check backend logs for cleanup errors
+3. Manually delete: `kubectl delete pod <mirror-pod-name> -n <namespace>`
+4. Verify TTL setting in Admin Panel > Settings
 
 ---
 

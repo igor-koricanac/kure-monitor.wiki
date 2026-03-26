@@ -122,10 +122,15 @@ When auth is enabled and an invalid or missing key is provided:
 | Metrics | `POST /metrics/cluster` | Report cluster metrics |
 | Metrics | `GET /metrics/cluster` | Get cluster metrics |
 | Metrics | `GET /metrics` | Prometheus metrics |
+| Mirror | `POST /mirror/preview/{id}` | Generate AI-fixed manifest preview |
+| Mirror | `POST /mirror/deploy/{id}` | Deploy mirror pod with fix |
+| Mirror | `GET /mirror/status/{id}` | Get mirror pod status |
+| Mirror | `DELETE /mirror/{id}` | Delete mirror pod |
+| Mirror | `GET /mirror/active` | List active mirror pods |
 | Admin | `GET/POST /admin/llm/*` | LLM configuration |
-| Admin | `GET/POST /admin/excluded-*` | Exclusion management |
+| Admin | `GET/POST /admin/excluded-*` | Suppression management |
 | Admin | `GET/POST /admin/notifications` | Notification settings |
-| Admin | `GET/POST /admin/settings/*` | App settings (retention) |
+| Admin | `GET/POST /admin/settings/*` | App settings (retention, mirror TTL) |
 
 ---
 
@@ -729,6 +734,164 @@ kure_security_findings_total 15
 # HELP kure_websocket_connections Active WebSocket connections
 # TYPE kure_websocket_connections gauge
 kure_websocket_connections 3
+```
+
+---
+
+## Mirror Pod Testing
+
+### Preview Mirror Fix
+
+```
+POST /api/mirror/preview/{pod_id}
+```
+
+Generate an AI-fixed manifest for a failing pod without deploying it. Requires admin role.
+
+**Parameters:**
+- `pod_id` (path): Integer ID of the pod failure
+
+**Response:** `200 OK`
+```json
+{
+  "fixed_manifest": "apiVersion: v1\nkind: Pod\n...",
+  "explanation": "## Changes Made\n1. Added resource limits...",
+  "is_fallback": false
+}
+```
+
+### Deploy Mirror Pod
+
+```
+POST /api/mirror/deploy/{pod_id}
+```
+
+Deploy a mirror pod from a failing pod with an AI-generated fix applied. Requires admin role.
+
+**Request Body (optional):**
+```json
+{
+  "ttl_seconds": 180,
+  "manifest": "apiVersion: v1\nkind: Pod\n..."
+}
+```
+
+If `manifest` is provided, it is used instead of generating a new one. If `ttl_seconds` is omitted, the admin-configured default TTL is used.
+
+**Response:** `200 OK`
+```json
+{
+  "mirror_id": "abc123",
+  "mirror_pod_name": "my-app-mirror-abc123",
+  "namespace": "default",
+  "status": "Pending",
+  "ttl_seconds": 180,
+  "created_at": "2026-03-26T10:30:00Z",
+  "fixed_manifest": "...",
+  "explanation": "..."
+}
+```
+
+### Get Mirror Pod Status
+
+```
+GET /api/mirror/status/{mirror_id}
+```
+
+Get the current status of a mirror pod.
+
+**Response:** `200 OK`
+```json
+{
+  "mirror_id": "abc123",
+  "mirror_pod_name": "my-app-mirror-abc123",
+  "namespace": "default",
+  "phase": "Running",
+  "ttl_seconds": 180,
+  "created_at": "2026-03-26T10:30:00Z",
+  "expires_at": "2026-03-26T10:33:00Z",
+  "conditions": [...],
+  "container_statuses": [...]
+}
+```
+
+### Delete Mirror Pod
+
+```
+DELETE /api/mirror/{mirror_id}
+```
+
+Manually delete a mirror pod before TTL expires. Requires admin role.
+
+**Response:** `200 OK`
+```json
+{
+  "message": "Mirror pod deleted"
+}
+```
+
+### List Active Mirror Pods
+
+```
+GET /api/mirror/active
+```
+
+List all currently active mirror pods.
+
+**Response:** `200 OK`
+```json
+[
+  {
+    "mirror_id": "abc123",
+    "mirror_pod_name": "my-app-mirror-abc123",
+    "namespace": "default",
+    "source_pod_name": "my-app-7d9f8b6c4-abc12",
+    "pod_failure_id": 1,
+    "phase": "Running",
+    "ttl_seconds": 180,
+    "created_at": "2026-03-26T10:30:00Z",
+    "expires_at": "2026-03-26T10:33:00Z"
+  }
+]
+```
+
+### Get Mirror TTL Setting
+
+```
+GET /api/admin/settings/mirror-ttl
+```
+
+Get the default mirror pod TTL setting.
+
+**Response:** `200 OK`
+```json
+{
+  "seconds": 180
+}
+```
+
+### Set Mirror TTL Setting
+
+```
+PUT /api/admin/settings/mirror-ttl
+```
+
+Set the default mirror pod TTL. Requires admin role.
+
+**Request Body:**
+```json
+{
+  "seconds": 300
+}
+```
+
+Valid range: 30 - 3600 seconds.
+
+**Response:** `200 OK`
+```json
+{
+  "seconds": 300
+}
 ```
 
 ---

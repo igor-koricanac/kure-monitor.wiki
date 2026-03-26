@@ -82,7 +82,8 @@ Detailed documentation of the Kure Monitor system design and components.
 - Generate AI-powered solutions using LLM providers
 - Store failures and configurations in PostgreSQL
 - Broadcast updates to frontend via WebSocket
-- Manage admin configurations (LLM, exclusions, notifications)
+- Manage admin configurations (LLM, suppressions, notifications)
+- Deploy and manage mirror pods for testing AI-generated fixes
 
 **Technology:**
 - Python 3.11
@@ -101,6 +102,12 @@ Detailed documentation of the Kure Monitor system design and components.
 │   ├── GET /failed          # List all failed pods
 │   ├── POST /failed         # Report new failure (no auth)
 │   └── DELETE /failed/{id}  # Dismiss failure
+├── /mirror
+│   ├── POST /preview/{id}   # Generate AI-fixed manifest preview
+│   ├── POST /deploy/{id}    # Deploy mirror pod with fix
+│   ├── GET /status/{id}     # Get mirror pod status
+│   ├── DELETE /{id}         # Delete mirror pod
+│   └── GET /active          # List active mirror pods
 ├── /metrics
 │   ├── GET /cluster         # Cluster metrics
 │   └── GET /pods/{name}     # Pod metrics
@@ -108,8 +115,9 @@ Detailed documentation of the Kure Monitor system design and components.
 │   └── GET /issues          # Security issues
 ├── /admin
 │   ├── GET/POST /llm        # LLM configuration
-│   ├── GET/POST /exclusions # Pod/namespace exclusions
-│   └── POST /notifications  # Notification settings
+│   ├── GET/POST /exclusions # Pod/namespace suppressions
+│   ├── POST /notifications  # Notification settings
+│   └── GET/PUT /settings/mirror-ttl  # Mirror pod TTL
 └── /ws                      # WebSocket endpoint
 ```
 
@@ -241,6 +249,40 @@ Detailed documentation of the Kure Monitor system design and components.
 5. Frontend displays in Security tab
 ```
 
+### Mirror Pod Testing Flow
+
+```
+1. User clicks "Test Fix" on a failing pod
+          │
+          v
+2. Frontend calls POST /api/mirror/preview/{pod_id}
+          │
+          v
+3. Backend generates AI-fixed manifest:
+   - Fetches pod failure context (events, logs, manifest)
+   - Strips Kubernetes runtime fields (tolerations, SA tokens, etc.)
+   - Sends to LLM for fix generation
+   - Returns fixed manifest + explanation
+          │
+          v
+4. User reviews/edits manifest (optional)
+          │
+          v
+5. User clicks Deploy → POST /api/mirror/deploy/{pod_id}
+          │
+          v
+6. Backend creates mirror pod via Kubernetes API:
+   - Renames pod with "-mirror-{hash}" suffix
+   - Adds mirror labels (excluded from monitoring/scanning)
+   - Tracks TTL for auto-cleanup
+          │
+          v
+7. Frontend polls GET /api/mirror/status/{mirror_id}
+          │
+          v
+8. Mirror pod auto-deletes after TTL expires
+```
+
 ## Communication Protocols
 
 ### REST API
@@ -321,6 +363,20 @@ rules:
   - apiGroups: ["metrics.k8s.io"]
     resources: ["pods", "nodes"]
     verbs: ["get", "list"]
+```
+
+**Backend ServiceAccount:**
+```yaml
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list", "create", "delete"]
+  - apiGroups: [""]
+    resources: ["pods/log"]
+    verbs: ["get"]
+  - apiGroups: [""]
+    resources: ["events"]
+    verbs: ["list"]
 ```
 
 **Security Scanner ServiceAccount:**

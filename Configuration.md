@@ -70,7 +70,7 @@ The agent runs as a DaemonSet and monitors pods across the cluster.
 | `agent.pendingGracePeriod` | Seconds before pending pods are flagged | `120` |
 | `agent.clusterMetrics.enabled` | Enable cluster metrics collection | `true` |
 | `agent.image.repository` | Agent image repository | `ghcr.io/nan0c0de/kure-monitor/agent` |
-| `agent.image.tag` | Agent image tag | `1.6.0` |
+| `agent.image.tag` | Agent image tag | `2.2.0` |
 | `agent.resources.requests.cpu` | CPU request | `100m` |
 | `agent.resources.requests.memory` | Memory request | `128Mi` |
 | `agent.resources.limits.cpu` | CPU limit | `500m` |
@@ -81,7 +81,7 @@ The agent runs as a DaemonSet and monitors pods across the cluster.
 | Parameter | Description | Default |
 |-----------|-------------|---------|
 | `securityScanner.enabled` | Enable security scanning | `true` |
-| `securityScanner.image.tag` | Scanner image tag | `1.6.0` |
+| `securityScanner.image.tag` | Scanner image tag | `2.2.0` |
 | `securityScanner.resources.requests.cpu` | CPU request | `100m` |
 | `securityScanner.resources.requests.memory` | Memory request | `128Mi` |
 
@@ -90,7 +90,7 @@ The agent runs as a DaemonSet and monitors pods across the cluster.
 | Parameter | Description | Default |
 |-----------|-------------|---------|
 | `backend.replicaCount` | Number of replicas | `1` |
-| `backend.image.tag` | Backend image tag | `1.6.0` |
+| `backend.image.tag` | Backend image tag | `2.2.0` |
 | `backend.service.type` | Service type | `ClusterIP` |
 | `backend.service.port` | Service port | `8000` |
 | `backend.resources.requests.cpu` | CPU request | `200m` |
@@ -103,10 +103,10 @@ The agent runs as a DaemonSet and monitors pods across the cluster.
 | Parameter | Description | Default |
 |-----------|-------------|---------|
 | `frontend.replicaCount` | Number of replicas | `1` |
-| `frontend.image.tag` | Frontend image tag | `1.6.0` |
-| `frontend.service.type` | Service type | `NodePort` |
+| `frontend.image.tag` | Frontend image tag | `2.2.0` |
+| `frontend.service.type` | Service type | `ClusterIP` |
 | `frontend.service.port` | Service port | `8080` |
-| `frontend.service.nodePort` | NodePort (if type=NodePort) | `30080` |
+| `frontend.service.nodePort` | NodePort (if type=NodePort) | `""` |
 
 ### PostgreSQL Configuration
 
@@ -189,7 +189,7 @@ LLM providers are configured via the Admin panel after installation.
 
 Exclude namespaces from security scanning:
 
-1. Go to **Admin Panel** → **Namespace Exclusions**
+1. Go to **Admin Panel** → **Suppressions**
 2. Enter namespace name
 3. Click **Add**
 
@@ -202,7 +202,7 @@ Common exclusions:
 
 Exclude specific pods from failure monitoring:
 
-1. Go to **Admin Panel** → **Pod Exclusions**
+1. Go to **Admin Panel** → **Suppressions**
 2. Enter pattern (supports wildcards)
 3. Click **Add**
 
@@ -214,7 +214,7 @@ Example patterns:
 
 Mark container registries as trusted:
 
-1. Go to **Admin Panel** → **Exclusions**
+1. Go to **Admin Panel** → **Suppressions**
 2. Under **Trusted Container Registries**
 3. Add registries (e.g., `my-registry.example.com`)
 4. Default trusted: `docker.io`, `gcr.io`, `ghcr.io`, `quay.io`, `registry.k8s.io`, `mcr.microsoft.com`, `public.ecr.aws`
@@ -224,13 +224,23 @@ Mark container registries as trusted:
 Exclude security rules globally or per-namespace:
 
 **Global:**
-- Go to **Admin Panel** → **Exclusions**
+- Go to **Admin Panel** → **Suppressions**
 - Select rules under **Global Rule Exclusions**
 - Multi-select with Ctrl/Cmd
 
 **Per-Namespace:**
 - Enter namespace, select rules to exclude
 - Click **Add**
+
+### Mirror Pod TTL
+
+Configure the default time-to-live for mirror (test fix) pods:
+
+1. Go to **Admin Panel** > **Settings**
+2. Adjust **Mirror Pod TTL** (default: 180 seconds / 3 minutes)
+3. Valid range: 30 - 3600 seconds (60 minutes)
+
+Mirror pods are automatically deleted after the TTL expires. Users can also manually delete them early.
 
 ### History Retention
 

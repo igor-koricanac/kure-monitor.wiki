@@ -73,6 +73,36 @@ Inspect the full pod manifest with syntax highlighting:
 2. Lines mentioned in AI solution are highlighted
 3. Copy or download manifest
 
+### Mirror Pod Testing
+
+Test AI-generated fixes on a temporary copy of a failing pod before committing changes to Git.
+
+**How it works:**
+
+1. Expand a failing pod and click **Test Fix**
+2. AI generates a fixed YAML manifest based on the failure analysis
+3. Optionally click **Edit Manifest** to review and modify the fix
+4. Click **Deploy** to create a temporary mirror pod with the fix applied
+5. Monitor the mirror pod status with a live countdown timer
+6. Mirror pod auto-deletes after the configured TTL (default: 3 minutes)
+
+**Features:**
+- AI-generated manifest fixes based on pod failure context (events, logs, manifest)
+- Manifest editor to review and modify fixes before deploying
+- Manifest cleanup strips Kubernetes runtime noise (auto-injected tolerations, service account tokens, scheduler fields)
+- Configurable TTL (30 seconds to 60 minutes) via Admin panel
+- Live status tracking with countdown timer
+- Mirror pods are automatically excluded from monitoring and security scanning
+- Manual delete option to clean up early
+
+**Configuration:**
+- Go to **Admin Panel** > **Settings**
+- Adjust **Mirror Pod TTL** (default: 180 seconds / 3 minutes)
+- Min: 30 seconds, Max: 3600 seconds (60 minutes)
+
+**Requirements:**
+- Backend service account needs pod create/delete permissions (included by default in Helm chart RBAC)
+
 ## Cluster Metrics
 
 ### Overview Dashboard
@@ -168,7 +198,7 @@ Get AI-generated remediation for security findings:
 
 Mark container registries as trusted to filter untrusted registry findings:
 
-1. Go to **Admin Panel** → **Exclusions**
+1. Go to **Admin Panel** → **Suppressions**
 2. Scroll to **Trusted Container Registries**
 3. Add trusted registries (e.g., `gcr.io`, `ghcr.io`)
 4. Security scanner automatically rescans when registries are added/removed
@@ -293,7 +323,7 @@ debug-*
 Exclude specific security rules globally or per-namespace:
 
 **Global Exclusions:**
-1. Go to **Admin Panel** → **Exclusions**
+1. Go to **Admin Panel** → **Suppressions**
 2. Under **Global Rule Exclusions**, select rules to exclude
 3. Multi-select supported - hold Ctrl/Cmd to select multiple
 
@@ -314,6 +344,16 @@ agent:
 
 2. Pods stuck in Pending state are given this grace period before being flagged
 
+### Mirror Pod TTL
+
+Configure the default time-to-live for mirror pods:
+
+1. Go to **Admin Panel** > **Settings**
+2. Adjust **Mirror Pod TTL** (default: 180 seconds)
+3. Valid range: 30 - 3600 seconds
+
+Mirror pods are automatically deleted after the configured TTL expires.
+
 ### Notification Settings
 
 #### Slack Webhooks
@@ -331,8 +371,14 @@ agent:
 
 ### Dark Mode
 
-Toggle dark mode:
-- Click the sun/moon icon in the header
+Toggle dark mode by clicking the sun/moon icon in the header.
+
+Dark theme is fully supported across all components including:
+- Status badges and action buttons
+- Admin panels and settings modals
+- Security fix modal and manifest viewer
+- Notification settings and suppression management
+- Pod details, logs viewer, and monitoring tab
 
 ### Real-Time Updates
 
@@ -406,11 +452,16 @@ kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/late
 
 ### RBAC Permissions
 
-The agent requires these permissions:
+**Agent** requires these permissions:
 - List/watch pods across all namespaces
 - Get pod logs
 - List/watch events
 - Get nodes and node metrics
+
+**Backend** requires these permissions (for mirror pod feature):
+- Get/list/create/delete pods
+- Get pod logs
+- List events
 
 ## Next Steps
 

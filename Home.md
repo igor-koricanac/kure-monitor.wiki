@@ -12,14 +12,16 @@ Kure Monitor is a comprehensive Kubernetes health monitoring system that detects
 |---------|-------------|
 | **Pod Failure Detection** | Real-time monitoring across all namespaces |
 | **AI-Powered Solutions** | Contextual troubleshooting with OpenAI, Anthropic, Groq, or Google Gemini |
+| **Mirror Pod Testing** | Deploy temporary copies of failing pods with AI-generated fixes to test before committing |
 | **AI Security Fixes** | LLM-generated remediation for security findings |
 | **Cluster Metrics** | Live CPU, memory, and storage dashboards |
 | **Security Scanning** | Detect misconfigurations with trusted registry support |
 | **Export Findings** | Export to CSV, JSON, and PDF formats |
 | **Prometheus Metrics** | Native `/metrics` endpoint with ServiceMonitor support |
 | **Pod Lifecycle** | Track pods through investigating, resolved, and ignored states |
-| **Authentication** | Optional API key auth for dashboard and API access |
+| **Authentication** | Optional API key auth with multi-user RBAC support |
 | **Notifications** | Slack and Microsoft Teams integration |
+| **Dark Theme** | Full dark mode support across all components |
 
 ## Quick Start
 
