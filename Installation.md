@@ -142,14 +142,6 @@ See [[Configuration]] for more details on authentication options.
 6. Click **Test Connection**
 7. Click **Save Configuration**
 
-### 5. Install Metrics Server (Optional)
-
-For CPU/memory metrics in the Cluster Metrics tab:
-
-```bash
-kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/latest/download/components.yaml
-```
-
 ## Upgrading
 
 ```bash

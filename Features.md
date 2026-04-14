@@ -103,47 +103,6 @@ Test AI-generated fixes on a temporary copy of a failing pod before committing c
 **Requirements:**
 - Backend service account needs pod create/delete permissions (included by default in Helm chart RBAC)
 
-## Cluster Metrics
-
-### Overview Dashboard
-
-Real-time cluster health metrics:
-
-- **CPU Usage**: Current vs allocatable
-- **Memory Usage**: Current vs allocatable
-- **Storage Usage**: Used vs total
-- **Pod Count**: Running pods vs total capacity
-
-### Node Details
-
-Click on any node to view:
-
-- CPU and memory usage with progress bars
-- Allocatable resources
-- Node conditions (Ready, MemoryPressure, DiskPressure)
-- Labels and annotations
-
-### Pod Metrics
-
-View individual pod metrics:
-
-1. Go to **Cluster Metrics** tab
-2. Find pod in the table
-3. Click **Metrics** button
-4. View CPU and memory charts with history
-
-**Metrics include:**
-- Current CPU usage (millicores)
-- Current memory usage (Mi)
-- Historical trend (last 15 readings)
-
-### Namespace Filtering
-
-Filter pods by namespace:
-
-1. Use the namespace dropdown
-2. Select specific namespace or "All Namespaces"
-
 ## Security Scanning
 
 ### Automated Security Checks
@@ -378,7 +337,7 @@ Dark theme is fully supported across all components including:
 - Admin panels and settings modals
 - Security fix modal and manifest viewer
 - Notification settings and suppression management
-- Pod details, logs viewer, and monitoring tab
+- Pod details and logs viewer
 
 ### Real-Time Updates
 
@@ -442,21 +401,12 @@ When auth is enabled:
 
 ## Requirements
 
-### metrics-server
-
-Required for CPU/memory metrics:
-
-```bash
-kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/latest/download/components.yaml
-```
-
 ### RBAC Permissions
 
 **Agent** requires these permissions:
 - List/watch pods across all namespaces
 - Get pod logs
 - List/watch events
-- Get nodes and node metrics
 
 **Backend** requires these permissions (for mirror pod feature):
 - Get/list/create/delete pods

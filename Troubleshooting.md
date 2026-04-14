@@ -281,51 +281,6 @@ kubectl logs -n kure-system -l app=kure-backend | grep -i llm
 
 ---
 
-## Metrics Issues
-
-### No Cluster Metrics
-
-**Symptom:** Cluster Metrics tab shows "No metrics available".
-
-**Check metrics-server is installed:**
-```bash
-kubectl get pods -n kube-system | grep metrics-server
-kubectl top nodes
-kubectl top pods -A
-```
-
-**Install metrics-server:**
-```bash
-kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/latest/download/components.yaml
-```
-
-**For Minikube:**
-```bash
-minikube addons enable metrics-server
-```
-
-**For Kind (insecure TLS):**
-```bash
-kubectl patch deployment metrics-server -n kube-system --type='json' \
-  -p='[{"op": "add", "path": "/spec/template/spec/containers/0/args/-", "value": "--kubelet-insecure-tls"}]'
-```
-
-### Metrics Not Updating
-
-**Symptom:** Metrics are stale or not refreshing.
-
-**Check agent metrics collection:**
-```bash
-kubectl logs -n kure-system -l app=kure-agent | grep -i metric
-```
-
-**Verify metrics endpoint:**
-```bash
-curl http://localhost:8000/api/metrics/cluster
-```
-
----
-
 ## Security Scanner Issues
 
 ### No Security Findings

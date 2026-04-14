@@ -42,14 +42,13 @@ Detailed documentation of the Kure Monitor system design and components.
 
 **Type:** DaemonSet (runs on every node)
 
-**Purpose:** Monitors Kubernetes pods for failures and collects cluster metrics.
+**Purpose:** Monitors Kubernetes pods for failures.
 
 **Key Responsibilities:**
 - Watch pod events across all namespaces
 - Detect failure states (CrashLoopBackOff, ImagePullBackOff, etc.)
 - Collect pod logs and events for context
 - Report failures to the backend
-- Collect cluster-wide CPU/memory metrics
 
 **Technology:**
 - Python 3.11
@@ -108,9 +107,6 @@ Detailed documentation of the Kure Monitor system design and components.
 │   ├── GET /status/{id}     # Get mirror pod status
 │   ├── DELETE /{id}         # Delete mirror pod
 │   └── GET /active          # List active mirror pods
-├── /metrics
-│   ├── GET /cluster         # Cluster metrics
-│   └── GET /pods/{name}     # Pod metrics
 ├── /security
 │   └── GET /issues          # Security issues
 ├── /admin
@@ -131,7 +127,6 @@ Detailed documentation of the Kure Monitor system design and components.
 - Display failed pods in real-time
 - Show AI-generated solutions
 - Provide pod logs viewer
-- Display cluster metrics
 - Admin panel for configuration
 - Security issues dashboard
 
@@ -146,7 +141,6 @@ Detailed documentation of the Kure Monitor system design and components.
 |-------|-------------|
 | `/login` | Login page (when auth enabled) |
 | `/` | Pod Monitoring dashboard |
-| `/metrics` | Cluster Metrics view |
 | `/security` | Security Issues |
 | `/admin` | Admin Panel |
 
@@ -187,7 +181,6 @@ Detailed documentation of the Kure Monitor system design and components.
 | `admin_config` | LLM and notification settings |
 | `pod_exclusions` | Excluded pod patterns |
 | `namespace_exclusions` | Excluded namespaces |
-| `cluster_metrics` | Historical cluster metrics |
 
 ## Data Flow
 

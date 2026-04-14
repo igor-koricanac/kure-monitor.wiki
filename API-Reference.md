@@ -119,8 +119,6 @@ When auth is enabled and an invalid or missing key is provided:
 | Security | `GET /security/trusted-registries` | List trusted registries |
 | Security | `POST /security/trusted-registries` | Add trusted registry |
 | Security | `DELETE /security/trusted-registries/{registry}` | Remove trusted registry |
-| Metrics | `POST /metrics/cluster` | Report cluster metrics |
-| Metrics | `GET /metrics/cluster` | Get cluster metrics |
 | Metrics | `GET /metrics` | Prometheus metrics |
 | Mirror | `POST /mirror/preview/{id}` | Generate AI-fixed manifest preview |
 | Mirror | `POST /mirror/deploy/{id}` | Deploy mirror pod with fix |
@@ -618,100 +616,7 @@ Remove a registry from trusted list.
 
 ---
 
-## Cluster Metrics
-
-### Report Cluster Metrics
-
-```
-POST /api/metrics/cluster
-```
-
-Report cluster-wide metrics from the agent.
-
-**Request Body:**
-```json
-{
-  "node_count": 3,
-  "total_pods": 45,
-  "running_pods": 42,
-  "failed_pods": 3,
-  "cpu_usage_percent": 45.2,
-  "memory_usage_percent": 62.8,
-  "storage_usage_percent": 35.0,
-  "nodes": [
-    {
-      "name": "worker-1",
-      "cpu_usage": "1200m",
-      "cpu_allocatable": "4000m",
-      "memory_usage": "4Gi",
-      "memory_allocatable": "8Gi",
-      "pod_count": 15
-    }
-  ],
-  "pods": [
-    {
-      "name": "my-app-7d9f8b6c4-abc12",
-      "namespace": "default",
-      "node": "worker-1",
-      "cpu_usage": "100m",
-      "memory_usage": "256Mi",
-      "status": "Running"
-    }
-  ]
-}
-```
-
-**Response:** `200 OK`
-```json
-{
-  "message": "Metrics received"
-}
-```
-
-### Get Cluster Metrics
-
-```
-GET /api/metrics/cluster
-```
-
-Get latest cluster metrics.
-
-**Response:** `200 OK`
-
-Returns the last reported `ClusterMetrics` object, or:
-```json
-{
-  "message": "No metrics available yet",
-  "metrics_available": false
-}
-```
-
-### Get Pod Metrics History
-
-```
-GET /api/metrics/pods/{namespace}/{pod_name}/history
-```
-
-Get historical metrics for a specific pod.
-
-**Response:** `200 OK`
-```json
-{
-  "name": "my-app-7d9f8b6c4-abc12",
-  "namespace": "default",
-  "current_cpu": "100m",
-  "current_memory": "256Mi",
-  "history": [
-    {
-      "timestamp": "2024-01-15T10:30:00Z",
-      "cpu_millicores": 100,
-      "memory_bytes": 268435456,
-      "cpu_formatted": "100m",
-      "memory_formatted": "256Mi"
-    }
-  ]
-}
-```
+## Metrics
 
 ### Prometheus Metrics
 
@@ -1334,19 +1239,6 @@ Connect to receive real-time updates.
     "resource_name": "...",
     "severity": "critical",
     "message": "..."
-  }
-}
-```
-
-**Cluster Metrics:**
-```json
-{
-  "type": "cluster_metrics",
-  "data": {
-    "cpu_usage_percent": 45.2,
-    "memory_usage_percent": 62.8,
-    "nodes": [...],
-    "pods": [...]
   }
 }
 ```

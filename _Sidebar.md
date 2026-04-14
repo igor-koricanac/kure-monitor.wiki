@@ -13,7 +13,6 @@
 **User Guide**
 * [[Features]]
   * Pod Monitoring
-  * Cluster Metrics
   * Security Scanning
   * Authentication
   * Admin Panel

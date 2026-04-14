@@ -47,7 +47,6 @@ These endpoints do **not** require authentication (used by internal services pro
 | `POST /api/security/scan/clear` | Scanner clears findings |
 | `POST /api/security/rescan-status` | Scanner reports rescan status |
 | `DELETE /api/security/findings/resource/*` | Scanner deletes resource findings |
-| `POST /api/metrics/cluster` | Agent reports cluster metrics |
 | `POST /api/metrics/security-scan-duration` | Scanner reports scan duration |
 | `GET /api/auth/status` | Check if auth is enabled |
 | `POST /api/auth/login` | Validate API key |
@@ -68,7 +67,6 @@ The agent runs as a DaemonSet and monitors pods across the cluster.
 |-----------|-------------|---------|
 | `agent.enabled` | Enable pod monitoring agent | `true` |
 | `agent.pendingGracePeriod` | Seconds before pending pods are flagged | `120` |
-| `agent.clusterMetrics.enabled` | Enable cluster metrics collection | `true` |
 | `agent.image.repository` | Agent image repository | `ghcr.io/nan0c0de/kure-monitor/agent` |
 | `agent.image.tag` | Agent image tag | `2.2.0` |
 | `agent.resources.requests.cpu` | CPU request | `100m` |
@@ -286,8 +284,6 @@ Create a `values.yaml` for your environment:
 # values.yaml
 agent:
   enabled: true
-  clusterMetrics:
-    enabled: true
 
 securityScanner:
   enabled: true
