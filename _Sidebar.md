@@ -25,6 +25,11 @@
 
 ---
 
+**Release Notes**
+* [[Release-Notes-2.3]]
+
+---
+
 **Support**
 * [[Troubleshooting]]
 

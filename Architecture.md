@@ -8,7 +8,8 @@ Detailed documentation of the Kure Monitor system design and components.
                                     ┌─────────────────────────┐
                                     │     LLM Providers       │
                                     │  OpenAI / Anthropic /   │
-                                    │        Groq             │
+                                    │  Groq / Gemini /        │
+                                    │  Copilot / Ollama       │
                                     └───────────▲─────────────┘
                                                 │
 ┌─────────────────┐                             │
@@ -139,8 +140,8 @@ Detailed documentation of the Kure Monitor system design and components.
 **Pages:**
 | Route | Description |
 |-------|-------------|
-| `/login` | Login page (when auth enabled) |
-| `/` | Pod Monitoring dashboard |
+| `/login` | Login page (sign in / initial admin setup) |
+| `/` | Pod failures dashboard |
 | `/security` | Security Issues |
 | `/admin` | Admin Panel |
 
@@ -402,15 +403,20 @@ rules:
 
 ### Authentication
 
-Kure Monitor supports optional API key authentication (`auth.apiKey` in Helm values):
+Kure Monitor 2.3+ uses two distinct auth mechanisms:
 
-- When enabled, all `/api/*` endpoints require `Authorization: Bearer <key>`
-- WebSocket and SSE connections authenticate via `?token=<key>` query parameter
-- Internal agent/scanner traffic is exempt (protected by NetworkPolicy instead)
-- Auth status and login endpoints are always public
-- The API key is stored as a Kubernetes Secret and injected via environment variable
+- **User sessions** for the dashboard. Accounts have `read`, `write`, or
+  `admin` roles. Sessions are backed by an HttpOnly cookie
+  (`kure_session`) signed with `SESSION_SECRET`. Login is rate-limited
+  (5 attempts per 30 seconds).
+- **Service token** (`SERVICE_TOKEN`) for agent/scanner -> backend
+  traffic. Sent as the `X-Service-Token` HTTP header and as `?token=` on
+  WebSocket connections.
 
-When auth is disabled (default), all endpoints are open. This is suitable for development or when access is controlled at the network level (e.g., VPN-only clusters).
+Both secrets live in a Kubernetes Secret named `<release>-bootstrap`,
+created automatically by the Helm chart on first install and preserved
+across upgrades via `lookup`. The legacy `AUTH_API_KEY` / `auth.apiKey`
+single-key model was removed in 2.3.0.
 
 ### Network Isolation
 

@@ -6,24 +6,35 @@ Complete REST API documentation for Kure Monitor backend.
 
 ## Authentication
 
-Kure Monitor supports optional API key authentication via the `AUTH_API_KEY` environment variable (set via Helm `auth.apiKey`).
+Kure Monitor 2.3+ has two distinct auth mechanisms:
 
-### When Auth Is Enabled
+- **User sessions** (cookie-based) for dashboard / browser traffic.
+- **Service token** (`X-Service-Token` header) for agent and scanner traffic.
 
-All `/api/*` endpoints require the `Authorization` header:
+The legacy `AUTH_API_KEY` / `auth.apiKey` single-key model was removed in
+2.3.0.
+
+### User sessions (dashboard)
+
+Log in with `POST /api/auth/login` (username + password). On success the
+backend sets an HttpOnly cookie named `kure_session`, signed with
+`SESSION_SECRET`. All subsequent `/api/*` calls from the browser use that
+cookie automatically.
+
+Rate limit: 5 login attempts per 30 seconds.
+
+### Service token (agent / scanner)
+
+Ingest endpoints consumed by the agent and security scanner authenticate
+with the `X-Service-Token` HTTP header:
 
 ```
-Authorization: Bearer YOUR_API_KEY
+X-Service-Token: <SERVICE_TOKEN value>
 ```
 
-**Example:**
-```bash
-curl -H "Authorization: Bearer YOUR_API_KEY" http://localhost:8000/api/pods/failed
+WebSocket connections from services use a query parameter:
 ```
-
-WebSocket connections use a query parameter:
-```
-ws://localhost:8000/api/ws?token=YOUR_API_KEY
+ws://localhost:8000/api/ws?token=YOUR_SERVICE_TOKEN
 ```
 
 SSE log streaming also uses a query parameter:
@@ -85,18 +96,24 @@ Validate an API key.
 }
 ```
 
-### When Auth Is Disabled
+### Always-public endpoints
 
-If `AUTH_API_KEY` is not set (the default), all endpoints work without credentials. No `Authorization` header is needed, WebSocket connections work without `?token=`, and no login page is shown.
+The following endpoints never require credentials:
+
+- `GET /health`, `GET /metrics` - infrastructure probes.
+- `GET /api/auth/status` - returns whether initial admin setup is required.
+- `POST /api/auth/login` - log in with username + password.
+- `POST /api/auth/signup` - create the initial admin (only usable when no
+  users exist).
 
 ### Error Response
 
-When auth is enabled and an invalid or missing key is provided:
+When required credentials are missing or invalid:
 
 **401 Unauthorized:**
 ```json
 {
-  "detail": "Invalid or missing API key"
+  "detail": "Not authenticated"
 }
 ```
 
@@ -816,7 +833,7 @@ Get current LLM configuration status.
 {
   "configured": true,
   "provider": "openai",
-  "model": "gpt-4.1-mini",
+  "model": "gpt-5-mini",
   "source": "database"
 }
 ```
@@ -844,21 +861,24 @@ Save LLM provider configuration.
 {
   "provider": "openai",
   "api_key": "sk-...",
-  "model": "gpt-4.1-mini"
+  "model": "gpt-5-mini"
 }
 ```
 
 **Supported Providers:**
-- `openai` - OpenAI (GPT-4.1, GPT-4.1 Mini, GPT-4o)
-- `anthropic` or `claude` - Anthropic (Claude Opus 4.5, Claude Sonnet 4, Claude Haiku 4.5)
-- `groq` or `groq_cloud` - Groq (Llama 4 Maverick, Llama 4 Scout, Llama 3.3 70B)
+- `ollama` - Ollama (local inference, default `llama3.2`)
+- `openai` - OpenAI (default `gpt-5-mini`; also `gpt-5`, `gpt-4.1`, `gpt-4o`)
+- `anthropic` or `claude` - Anthropic (default `claude-sonnet-4-5`; also `claude-opus-4-5`, `claude-haiku-4-5`)
+- `groq` or `groq_cloud` - Groq (default `meta-llama/llama-4-scout-17b-16e-instruct`; also `meta-llama/llama-4-maverick-17b-128e-instruct`, `llama-3.3-70b-versatile`)
+- `gemini` or `google` - Google Gemini (default `gemini-2.5-flash`; also `gemini-2.5-pro`, `gemini-2.0-flash-lite`)
+- `copilot`, `github`, or `github_models` - GitHub Copilot / GitHub Models (default `openai/gpt-5-mini`; also `openai/gpt-5`, `anthropic/claude-sonnet-4`). Auth via GitHub PAT (fine-grained, `Models` permission). Base URL defaults to `https://models.github.ai/inference`; OpenAI-compatible API.
 
 **Response:** `200 OK`
 ```json
 {
   "id": 1,
   "provider": "openai",
-  "model": "gpt-4.1-mini",
+  "model": "gpt-5-mini",
   "configured": true,
   "created_at": "2024-01-15T10:30:00Z",
   "updated_at": "2024-01-15T10:30:00Z"
@@ -878,7 +898,7 @@ Test LLM connection without saving.
 {
   "provider": "openai",
   "api_key": "sk-...",
-  "model": "gpt-4.1-mini"
+  "model": "gpt-5-mini"
 }
 ```
 

@@ -4,40 +4,60 @@ Complete reference for all Kure Monitor configuration options.
 
 ## Authentication
 
-Kure Monitor supports optional API key authentication to protect the dashboard and API endpoints.
+Kure Monitor uses two separate auth mechanisms:
 
-### Enabling Authentication
+- **User accounts** for dashboard traffic (read / write / admin roles).
+- A **shared service token** for agent and security-scanner traffic.
 
-```bash
-# Generate a secure key
-openssl rand -base64 32
+Both are wired up automatically by the Helm chart - there is nothing to
+configure at install time. The legacy `AUTH_API_KEY` / `auth.apiKey`
+single-key model was **removed in 2.3.0**. See
+[[Release-Notes-2.3]] for the migration details.
 
-# Install or upgrade with auth
-helm install kure-monitor kure-monitor/kure \
-  --namespace kure-system \
-  --create-namespace \
-  --set auth.apiKey=YOUR_GENERATED_KEY
-```
+### Dashboard (user accounts)
+
+On first visit, the dashboard prompts the very first user to create the
+initial **admin** account (username + password). Once signed in, invite
+further users from the Admin panel and assign a role:
+
+| Role  | Permissions |
+|-------|-------------|
+| `read`  | View pod failures and security findings. No mutating actions. |
+| `write` | Everything `read` can do, plus dismiss/resolve pods, trigger rescans, edit suppressions. |
+| `admin` | Everything `write` can do, plus user management, LLM config, notification settings. |
+
+Sessions are carried in an HttpOnly cookie called `kure_session`, signed with
+`SESSION_SECRET`. Login is rate-limited (5 attempts per 30 seconds).
+
+### Service-to-service (agent + security scanner)
+
+Agent and scanner authenticate to the backend with a shared `SERVICE_TOKEN`:
+
+- Sent as the `X-Service-Token` HTTP header.
+- Sent as `?token=<value>` on WebSocket connections.
+
+### Bootstrap Secret
+
+The Helm chart creates a Secret named `<release>-bootstrap` on first install
+with two randomly generated keys (`randAlphaNum 48`):
+
+- `service-token` - mounted as `SERVICE_TOKEN` in backend, agent, scanner.
+- `session-secret` - mounted as `SESSION_SECRET` in the backend.
+
+On `helm upgrade`, the chart uses `lookup` to read the existing values back,
+so tokens are preserved and active sessions stay valid.
 
 ### Auth Helm Values
 
 | Parameter | Description | Default |
 |-----------|-------------|---------|
-| `auth.apiKey` | API key for dashboard authentication | `""` (disabled) |
-
-### How It Works
-
-When `auth.apiKey` is set:
-- A Kubernetes Secret (`kure-auth`) is created with the key
-- The backend reads `AUTH_API_KEY` from the secret
-- The frontend shows a login page requiring the API key
-- All `/api/*` endpoints require `Authorization: Bearer <key>` header
-- WebSocket connections require `?token=<key>` query parameter
-- SSE log streaming uses `?token=<key>` for authentication
+| `security.encryptionKey` | Fernet key for API-key encryption (auto-generated if empty). Unrelated to dashboard auth. | `""` |
 
 ### Exempt Endpoints
 
-These endpoints do **not** require authentication (used by internal services protected by NetworkPolicy):
+These endpoints do **not** require user authentication:
+
+**Ingest (require `X-Service-Token`):**
 
 | Endpoint | Purpose |
 |----------|---------|
@@ -48,12 +68,15 @@ These endpoints do **not** require authentication (used by internal services pro
 | `POST /api/security/rescan-status` | Scanner reports rescan status |
 | `DELETE /api/security/findings/resource/*` | Scanner deletes resource findings |
 | `POST /api/metrics/security-scan-duration` | Scanner reports scan duration |
-| `GET /api/auth/status` | Check if auth is enabled |
-| `POST /api/auth/login` | Validate API key |
 
-### Backward Compatibility
+**Infrastructure / auth bootstrap:**
 
-If `auth.apiKey` is empty (the default), authentication is completely disabled. All endpoints work without credentials, and no login page is shown. This preserves backward compatibility with existing installations.
+| Endpoint | Purpose |
+|----------|---------|
+| `/health`, `/metrics` | Liveness / Prometheus scrape |
+| `GET /api/auth/status` | Check whether initial admin setup is needed |
+| `POST /api/auth/login` | Log in with username + password |
+| `POST /api/auth/signup` | Create the initial admin (one-shot, only usable when no users exist) |
 
 ---
 
@@ -68,7 +91,7 @@ The agent runs as a DaemonSet and monitors pods across the cluster.
 | `agent.enabled` | Enable pod monitoring agent | `true` |
 | `agent.pendingGracePeriod` | Seconds before pending pods are flagged | `120` |
 | `agent.image.repository` | Agent image repository | `ghcr.io/nan0c0de/kure-monitor/agent` |
-| `agent.image.tag` | Agent image tag | `2.2.0` |
+| `agent.image.tag` | Agent image tag | `2.3.0` |
 | `agent.resources.requests.cpu` | CPU request | `100m` |
 | `agent.resources.requests.memory` | Memory request | `128Mi` |
 | `agent.resources.limits.cpu` | CPU limit | `500m` |
@@ -79,7 +102,7 @@ The agent runs as a DaemonSet and monitors pods across the cluster.
 | Parameter | Description | Default |
 |-----------|-------------|---------|
 | `securityScanner.enabled` | Enable security scanning | `true` |
-| `securityScanner.image.tag` | Scanner image tag | `2.2.0` |
+| `securityScanner.image.tag` | Scanner image tag | `2.3.0` |
 | `securityScanner.resources.requests.cpu` | CPU request | `100m` |
 | `securityScanner.resources.requests.memory` | Memory request | `128Mi` |
 
@@ -88,7 +111,7 @@ The agent runs as a DaemonSet and monitors pods across the cluster.
 | Parameter | Description | Default |
 |-----------|-------------|---------|
 | `backend.replicaCount` | Number of replicas | `1` |
-| `backend.image.tag` | Backend image tag | `2.2.0` |
+| `backend.image.tag` | Backend image tag | `2.3.0` |
 | `backend.service.type` | Service type | `ClusterIP` |
 | `backend.service.port` | Service port | `8000` |
 | `backend.resources.requests.cpu` | CPU request | `200m` |
@@ -101,7 +124,7 @@ The agent runs as a DaemonSet and monitors pods across the cluster.
 | Parameter | Description | Default |
 |-----------|-------------|---------|
 | `frontend.replicaCount` | Number of replicas | `1` |
-| `frontend.image.tag` | Frontend image tag | `2.2.0` |
+| `frontend.image.tag` | Frontend image tag | `2.3.0` |
 | `frontend.service.type` | Service type | `ClusterIP` |
 | `frontend.service.port` | Service port | `8080` |
 | `frontend.service.nodePort` | NodePort (if type=NodePort) | `""` |
@@ -164,22 +187,34 @@ LLM providers are configured via the Admin panel after installation.
 
 ### Supported Providers
 
-| Provider | Models | Pricing |
-|----------|--------|---------|
-| **OpenAI** | GPT-4.1, GPT-4.1 Mini, GPT-4o | [OpenAI Pricing](https://openai.com/pricing) |
-| **Anthropic** | Claude Opus 4.5, Claude Sonnet 4, Claude Haiku 4.5 | [Anthropic Pricing](https://www.anthropic.com/pricing) |
-| **Groq** | Llama 4 Maverick, Llama 4 Scout, Llama 3.3 70B | [Groq Pricing](https://groq.com/pricing/) |
-| **Google Gemini** | Gemini 2.5 Pro, Gemini 2.0 Flash, Gemini 2.0 Flash Lite | [Google AI Pricing](https://ai.google.dev/pricing) |
+| Provider | Alias | Default Model | Pricing |
+|----------|-------|---------------|---------|
+| **Ollama** (local) | `ollama` | `llama3.2` | Free / self-hosted |
+| **OpenAI** | `openai` | `gpt-5-mini` | [OpenAI Pricing](https://openai.com/pricing) |
+| **Anthropic** | `anthropic`, `claude` | `claude-sonnet-4-5` | [Anthropic Pricing](https://www.anthropic.com/pricing) |
+| **Groq** | `groq`, `groq_cloud` | `meta-llama/llama-4-scout-17b-16e-instruct` | [Groq Pricing](https://groq.com/pricing/) |
+| **Google Gemini** | `gemini`, `google` | `gemini-2.5-flash` | [Google AI Pricing](https://ai.google.dev/pricing) |
+| **GitHub Copilot** (GitHub Models) | `copilot`, `github`, `github_models` | `openai/gpt-5-mini` | [GitHub Models](https://github.com/marketplace/models) |
+
+**GitHub Copilot details:**
+
+- Display name: **GitHub Copilot (GitHub Models)**
+- Auth: GitHub Personal Access Token (fine-grained, with the `Models` permission)
+- Base URL: `https://models.github.ai/inference`
+- OpenAI-compatible API
+- Example models: `openai/gpt-5`, `openai/gpt-5-mini`, `anthropic/claude-sonnet-4`
 
 ### Recommended Models
 
 | Use Case | Provider | Model |
 |----------|----------|-------|
-| Best quality | Anthropic | Claude Opus 4.5 |
-| Best value | OpenAI | GPT-4.1 Mini |
-| Fastest | Groq | Llama 4 Scout |
-| Free tier | Groq | Llama 4 Scout |
-| Google ecosystem | Google | Gemini 2.0 Flash |
+| Best quality | Anthropic | `claude-sonnet-4-5` |
+| Best value | OpenAI | `gpt-5-mini` |
+| Fastest | Groq | `meta-llama/llama-4-scout-17b-16e-instruct` |
+| Free tier | Groq | `meta-llama/llama-4-scout-17b-16e-instruct` |
+| Google ecosystem | Google | `gemini-2.5-flash` |
+| GitHub ecosystem | GitHub Copilot | `openai/gpt-5-mini` |
+| Local / air-gapped | Ollama | `llama3.2` |
 
 ## Admin Panel Configuration
 
@@ -335,7 +370,8 @@ helm install kure-monitor kure-monitor/kure \
 | Variable | Description |
 |----------|-------------|
 | `DATABASE_URL` | PostgreSQL connection string (auto-generated) |
-| `AUTH_API_KEY` | API key for authentication (set via Helm `auth.apiKey`) |
+| `SERVICE_TOKEN` | Shared token for agent/scanner -> backend traffic (mounted from `<release>-bootstrap`) |
+| `SESSION_SECRET` | JWT signing key for dashboard session cookies (mounted from `<release>-bootstrap`) |
 | `PYTHONUNBUFFERED` | Python output buffering (set to "1") |
 
 ### Agent Environment Variables

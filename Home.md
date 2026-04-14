@@ -11,14 +11,14 @@ Kure Monitor is a comprehensive Kubernetes health monitoring system that detects
 | Feature | Description |
 |---------|-------------|
 | **Pod Failure Detection** | Real-time monitoring across all namespaces |
-| **AI-Powered Solutions** | Contextual troubleshooting with OpenAI, Anthropic, Groq, or Google Gemini |
+| **AI-Powered Solutions** | Contextual troubleshooting with OpenAI, Anthropic, Groq, Google Gemini, GitHub Copilot (GitHub Models), or Ollama |
 | **Mirror Pod Testing** | Deploy temporary copies of failing pods with AI-generated fixes to test before committing |
 | **AI Security Fixes** | LLM-generated remediation for security findings |
 | **Security Scanning** | Detect misconfigurations with trusted registry support |
 | **Export Findings** | Export to CSV, JSON, and PDF formats |
 | **Prometheus Metrics** | Native `/metrics` endpoint with ServiceMonitor support |
 | **Pod Lifecycle** | Track pods through investigating, resolved, and ignored states |
-| **Authentication** | Optional API key auth with multi-user RBAC support |
+| **Authentication** | User accounts with read/write/admin roles, HttpOnly session cookies, and rate-limited login |
 | **Notifications** | Slack and Microsoft Teams integration |
 | **Dark Theme** | Full dark mode support across all components |
 
@@ -48,6 +48,10 @@ Open http://localhost:8080 and configure your LLM provider in the Admin panel.
 - [[Architecture]] - System design and components
 - [[API Reference]] - REST API documentation
 - [[Troubleshooting]] - Common issues and solutions
+
+## Release Notes
+
+- [[Release-Notes-2.3]] - What's new in 2.3.0 and migration guide from 2.2.x
 
 ## Requirements
 

@@ -251,7 +251,7 @@ Configure your AI provider:
 
 1. Go to **Admin Panel**
 2. Select **AI Configuration**
-3. Choose provider (OpenAI, Anthropic, Groq, or Google Gemini)
+3. Choose provider (OpenAI, Anthropic, Groq, Google Gemini, GitHub Copilot, or Ollama)
 4. Enter API key
 5. Select model
 6. Test connection
@@ -361,31 +361,39 @@ If AI solution is not helpful:
 
 ## Authentication
 
-### API Key Authentication
+### User Accounts
 
-Kure Monitor supports optional API key authentication to protect the dashboard and API.
+Kure Monitor 2.3+ uses **user accounts** (no shared API keys). The Helm
+chart wires everything up automatically - there are no `auth.*` values to
+set at install time.
 
-**Enable via Helm:**
-```bash
-openssl rand -base64 32  # Generate a key
-helm install kure-monitor kure-monitor/kure \
-  --set auth.apiKey=YOUR_KEY \
-  --namespace kure-system --create-namespace
-```
+**Roles:**
 
-### Login Page
+| Role  | Permissions |
+|-------|-------------|
+| `read`  | View pod failures and security findings |
+| `write` | Everything `read` can do, plus dismiss/resolve, trigger rescans, edit suppressions |
+| `admin` | Everything `write` can do, plus user management, LLM config, notifications |
 
-When auth is enabled:
-1. Navigate to the dashboard URL
-2. A login page appears
-3. Enter the API key
-4. Click **Sign In**
+### Initial Setup
 
-The key is stored in the browser's session storage and cleared when the tab is closed.
+On first visit, the dashboard prompts the very first user to create the
+**initial admin** (username + password). Subsequent users are invited from
+the Admin panel > Users page.
 
-### Logout
+### Login and Logout
 
-Click the **Logout** button in the dashboard header (next to the theme toggle) to sign out and return to the login page.
+Sessions are backed by an HttpOnly cookie (`kure_session`) signed with
+`SESSION_SECRET`. Login is rate-limited (5 attempts per 30 seconds).
+
+Click **Logout** in the dashboard header to end the session.
+
+### Service-to-service Auth
+
+Agent and security scanner use a separate shared `SERVICE_TOKEN` (the
+`X-Service-Token` header, `?token=` on WebSocket connections). Both
+`SERVICE_TOKEN` and `SESSION_SECRET` live in the `<release>-bootstrap`
+Secret and are preserved across `helm upgrade`.
 
 ### Backward Compatibility
 

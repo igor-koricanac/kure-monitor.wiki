@@ -110,23 +110,16 @@ helm upgrade kure-monitor kure-monitor/kure \
   -n kure-system
 ```
 
-### 3. Enable Authentication (Recommended)
+### 3. Create the Initial Admin Account
 
-If the dashboard will be exposed outside the cluster (via Ingress, LoadBalancer, or port-forward), enable authentication:
+On first visit, the dashboard prompts you to create the initial **admin**
+account (username + password). After signing in, go to the Admin panel >
+**Users** to invite further users with `read`, `write`, or `admin` roles.
 
-```bash
-# Generate a secure API key
-openssl rand -base64 32
-
-# Enable auth during install or upgrade
-helm upgrade kure-monitor kure-monitor/kure \
-  --set auth.apiKey=YOUR_GENERATED_KEY \
-  -n kure-system
-```
-
-When enabled, the dashboard shows a login page. Enter the API key to access the dashboard. If `auth.apiKey` is not set, the dashboard is open (no login required).
-
-See [[Configuration]] for more details on authentication options.
+Authentication is always on in 2.3+ and is wired up automatically by the
+Helm chart - there is nothing to configure at install time. The legacy
+`auth.apiKey` single-key model was removed in 2.3.0. See
+[[Configuration]] and [[Release-Notes-2.3]] for details.
 
 ### 4. Configure LLM Provider
 
@@ -137,6 +130,8 @@ See [[Configuration]] for more details on authentication options.
    - Anthropic (Claude)
    - Groq
    - Google Gemini
+   - GitHub Copilot (GitHub Models)
+   - Ollama (local)
 4. Enter your API key
 5. Select a model
 6. Click **Test Connection**

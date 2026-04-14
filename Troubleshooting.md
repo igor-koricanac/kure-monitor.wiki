@@ -89,16 +89,23 @@ kubectl logs -n kure-system -l app=postgresql
 
 **Symptom:** No login page appears when accessing the dashboard.
 
-**Cause:** Authentication is disabled (no `AUTH_API_KEY` configured).
+**Cause:** In 2.3+ authentication is always on. If no login page is shown,
+check that the frontend is talking to a 2.3+ backend and that the
+`kure-monitor-bootstrap` Secret exists (it should be created automatically
+by the Helm chart).
 
 **Solution:**
 ```bash
-# Generate API key and enable auth
-openssl rand -base64 32
+# Confirm the bootstrap Secret exists
+kubectl get secret kure-monitor-bootstrap -n kure-system
 
-helm upgrade kure-monitor kure-monitor/kure \
-  --set auth.apiKey=YOUR_GENERATED_KEY \
-  -n kure-system
+# If missing (e.g., after manifest-based install), create it:
+kubectl create secret generic kure-monitor-bootstrap -n kure-system \
+  --from-literal=service-token="$(openssl rand -hex 32)" \
+  --from-literal=session-secret="$(openssl rand -hex 32)"
+
+# Restart the backend to pick it up
+kubectl rollout restart deployment/kure-monitor-backend -n kure-system
 ```
 
 ### 401 Unauthorized on API Calls
@@ -236,7 +243,7 @@ kubectl exec -n kure-system -l app=kure-agent -- \
 **Solution:**
 1. Go to **Admin Panel**
 2. Click **AI Configuration**
-3. Select provider (OpenAI, Anthropic, or Groq)
+3. Select provider (OpenAI, Anthropic, Groq, Google Gemini, GitHub Copilot, or Ollama)
 4. Enter API key
 5. Select model
 6. Click **Test Connection**
