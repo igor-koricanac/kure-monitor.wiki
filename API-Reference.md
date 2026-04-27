@@ -142,6 +142,10 @@ When required credentials are missing or invalid:
 | Mirror | `GET /mirror/status/{id}` | Get mirror pod status |
 | Mirror | `DELETE /mirror/{id}` | Delete mirror pod |
 | Mirror | `GET /mirror/active` | List active mirror pods |
+| Diagram | `GET /diagram/namespaces` | List namespaces (for the Diagram tab dropdown) |
+| Diagram | `GET /diagram/namespace/{ns}` | Per-namespace topology graph |
+| Diagram | `GET /diagram/workload/{ns}/{kind}/{name}` | Per-workload topology graph |
+| Diagram | `GET /diagram/manifest/{ns}/{kind}/{name}` | Live manifest for a graph node (rejects `kind=Secret` with 403 by design) |
 | Admin | `GET/POST /admin/llm/*` | LLM configuration |
 | Admin | `GET/POST /admin/excluded-*` | Suppression management |
 | Admin | `GET/POST /admin/notifications` | Notification settings |
@@ -813,6 +817,93 @@ Valid range: 30 - 3600 seconds.
 ```json
 {
   "seconds": 300
+}
+```
+
+---
+
+## Diagram
+
+> Introduced in **2.3.2**. All endpoints are gated by `require_read`.
+
+### List namespaces
+
+```
+GET /api/diagram/namespaces
+```
+
+Returns the list of namespaces available to the topology service.
+
+**Response:** `200 OK`
+```json
+{
+  "namespaces": ["default", "kube-system", "kure-system"]
+}
+```
+
+### Per-namespace graph
+
+```
+GET /api/diagram/namespace/{namespace}
+```
+
+Returns the topology graph for a namespace -- every workload in that
+namespace plus their fan-out (Services, Endpoints / EndpointSlices,
+Ingresses, HPAs, NetworkPolicies, ConfigMaps, Secrets, PVCs,
+ServiceAccounts).
+
+**Response:** `200 OK`
+```json
+{
+  "nodes": [
+    { "id": "...", "kind": "Deployment", "name": "...", "namespace": "..." }
+  ],
+  "edges": [
+    { "id": "...", "source": "...", "target": "...", "kind": "owns" }
+  ],
+  "groups": [
+    { "id": "...", "label": "my-app", "members": ["..."] }
+  ]
+}
+```
+
+### Per-workload graph
+
+```
+GET /api/diagram/workload/{namespace}/{kind}/{name}
+```
+
+Returns the topology graph scoped to a single workload plus its
+ancestors and descendants.
+
+**Valid `kind` values:** `Deployment`, `StatefulSet`, `DaemonSet`,
+`Job`, `CronJob`.
+
+**Response:** same shape as the per-namespace graph.
+
+### Get node manifest
+
+```
+GET /api/diagram/manifest/{namespace}/{kind}/{name}
+```
+
+Fetches the live manifest for a graph node.
+
+**Response:** `200 OK`
+```json
+{
+  "manifest": "apiVersion: v1\nkind: ConfigMap\n..."
+}
+```
+
+**Response:** `403 Forbidden` for `kind=Secret`. This is **by design**:
+the backend ServiceAccount intentionally has no read access to Secrets.
+The frontend renders a "no read access by design" info banner instead
+of fetching.
+
+```json
+{
+  "detail": "Secret manifests are not readable by design."
 }
 ```
 

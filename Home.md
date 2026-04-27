@@ -10,6 +10,7 @@ Kure Monitor is a comprehensive Kubernetes health monitoring system that detects
 
 | Feature | Description |
 |---------|-------------|
+| **Topology Diagram** | Interactive Kubernetes graph (per-namespace and per-workload), click nodes for manifests, click edges to focus paths |
 | **Pod Failure Detection** | Real-time monitoring across all namespaces |
 | **AI-Powered Solutions** | Contextual troubleshooting with OpenAI, Anthropic, Groq, Google Gemini, GitHub Copilot (GitHub Models), or Ollama |
 | **Mirror Pod Testing** | Deploy temporary copies of failing pods with AI-generated fixes to test before committing |
@@ -51,6 +52,7 @@ Open http://localhost:8080 and configure your LLM provider in the Admin panel.
 
 ## Release Notes
 
+- [[Release-Notes-2.3.2]] - Diagram tab and expanded backend RBAC (operator action required)
 - [[Release-Notes-2.3]] - What's new in 2.3.0 and migration guide from 2.2.x
 
 ## Requirements

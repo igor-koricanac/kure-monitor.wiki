@@ -2,6 +2,59 @@
 
 Comprehensive documentation of all Kure Monitor features.
 
+## Topology Diagram
+
+> Introduced in **2.3.2**.
+
+The **Diagram** tab renders an interactive Kubernetes topology graph,
+computed deterministically from live cluster state by the backend.
+
+### Modes
+
+- **Per-namespace** -- shows every workload in a namespace plus their
+  Services, Endpoints / EndpointSlices, Ingresses, HPAs, NetworkPolicies,
+  and the ConfigMaps / Secrets / PVCs / ServiceAccounts they reference.
+- **Per-workload** -- focuses on a single workload (Deployment,
+  StatefulSet, DaemonSet, Job, or CronJob) plus its ancestors and
+  descendants.
+
+### Interactions
+
+- **Click a node** -> opens a side panel with the live manifest fetched
+  from the cluster.
+  - For Secret nodes, the panel shows a "no read access by design" info
+    banner instead of the manifest body. See the security note below.
+- **Click an edge** -> focus that path. Ancestors and descendants of the
+  edge stay highlighted; the rest dims. Click the same edge again or
+  click the background to clear focus.
+- **Group collapse / expand** -- nodes sharing the same
+  `app.kubernetes.io/name` (or `app`) label can be folded.
+
+### How the graph is built
+
+Edges are derived from owner references, label selectors,
+service -> endpoints, ingress backends, HPA targets, NetworkPolicy
+selectors, and volume / `envFrom` references. EndpointSlices are
+preferred; Endpoints is used as a fallback. The graph is cached
+in-memory on the backend with a 15s TTL.
+
+### Security: Secret values are never read
+
+The backend ServiceAccount is **intentionally not granted access to
+Secrets**. Secret nodes are derived purely from workload spec references
+(`envFrom`, `env.valueFrom`, volume mounts). The
+`/api/diagram/manifest/{ns}/{kind}/{name}` endpoint hard-rejects
+`kind=Secret` with HTTP 403, and the UI renders a "no read access by
+design" info banner instead of the manifest body.
+
+### RBAC required
+
+The Diagram feature requires an expanded backend ClusterRole. If you
+upgraded from 2.3.0 in-place, **reapply RBAC** (`helm upgrade` for the
+chart, or `kubectl apply -f k8s/rbac.yaml` for raw manifests). Without
+this, the backend returns HTTP 403 when the tab is opened. See
+[[Release-Notes-2.3.2]] for the full list of new permissions.
+
 ## Pod Monitoring
 
 ### Real-Time Failure Detection

@@ -12,6 +12,7 @@
 
 **User Guide**
 * [[Features]]
+  * Topology Diagram
   * Pod Monitoring
   * Security Scanning
   * Authentication
@@ -26,6 +27,7 @@
 ---
 
 **Release Notes**
+* [[Release-Notes-2.3.2]]
 * [[Release-Notes-2.3]]
 
 ---
